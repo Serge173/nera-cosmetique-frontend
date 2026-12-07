@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
+import { SiteService } from '../../../core/services/site.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
@@ -10,18 +11,24 @@ import { ToastService } from '../../../core/services/toast.service';
   standalone: true,
   imports: [CommonModule, RouterModule, FormsModule],
   template: `
-    <div class="login page-section section-cosmetic-pearl">
+    <div class="login" [class.has-photo]="!!bg()">
+      @if (bg(); as url) {
+        <img class="login-photo" [src]="url" alt="" aria-hidden="true" />
+      }
+      <div class="login-veil" aria-hidden="true"></div>
       <div class="container">
-        <div class="login-form">
+        <div class="login-panel">
+          <p class="brand">{{ site.settings().storeName }}</p>
           <h1>Connexion</h1>
+          <p class="lead">Accédez à votre espace client</p>
           <form (ngSubmit)="login()">
             <div class="form-group">
-              <label>Email</label>
-              <input type="email" [(ngModel)]="email" name="email" required />
+              <label for="login-email">Email</label>
+              <input id="login-email" type="email" [(ngModel)]="email" name="email" autocomplete="email" required />
             </div>
             <div class="form-group">
-              <label>Mot de passe</label>
-              <input type="password" [(ngModel)]="password" name="password" required />
+              <label for="login-password">Mot de passe</label>
+              <input id="login-password" type="password" [(ngModel)]="password" name="password" autocomplete="current-password" required />
             </div>
             <button type="submit" class="btn btn-primary" [disabled]="loading">
               {{ loading ? 'Connexion...' : 'Se connecter' }}
@@ -35,64 +42,149 @@ import { ToastService } from '../../../core/services/toast.service';
   `,
   styles: [`
     .login {
-      padding: 60px 0;
+      position: relative;
+      isolation: isolate;
+      min-height: min(82vh, 900px);
+      display: flex;
+      align-items: center;
+      padding: 56px 0;
+      overflow: hidden;
+      background: linear-gradient(155deg, #1a120e 0%, #3d2418 48%, #6b3414 100%);
     }
-    .login-form {
-      max-width: 400px;
-      margin: 0 auto;
-      background: white;
-      padding: 32px;
-      border-radius: 8px;
-      box-shadow: var(--shadow);
+    .login-photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      z-index: 0;
+    }
+    .login-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(105deg, rgba(14, 8, 5, .82) 0%, rgba(14, 8, 5, .55) 42%, rgba(14, 8, 5, .28) 100%),
+        linear-gradient(0deg, rgba(14, 8, 5, .35), transparent 40%);
+    }
+    .has-photo .login-veil {
+      background:
+        linear-gradient(105deg, rgba(14, 8, 5, .78) 0%, rgba(14, 8, 5, .48) 46%, rgba(14, 8, 5, .22) 100%),
+        linear-gradient(0deg, rgba(14, 8, 5, .4), transparent 42%);
+    }
+    .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+    }
+    .login-panel {
+      max-width: 420px;
+      margin: 0;
+      padding: 36px 34px;
+      border-radius: 18px;
+      background: rgba(255, 252, 249, .94);
+      border: 1px solid rgba(255, 255, 255, .55);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .28);
+      backdrop-filter: blur(10px);
+      animation: panel-in .55s ease both;
+    }
+    @keyframes panel-in {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+    .brand {
+      margin: 0 0 10px;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(1.7rem, 3vw, 2.15rem);
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: var(--primary-color, #ff6600);
+      line-height: 1.05;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      color: #1f1510;
+    }
+    .lead {
+      margin: 0 0 24px;
+      color: #6b5b52;
+      font-size: .92rem;
     }
     .form-group {
-      margin-bottom: 24px;
+      margin-bottom: 18px;
     }
     .form-group label {
       display: block;
       margin-bottom: 8px;
       font-weight: 600;
+      color: #2a1d16;
+      font-size: .88rem;
     }
     .form-group input {
       width: 100%;
-      padding: 12px;
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
+      padding: 12px 14px;
+      border: 1px solid #e4d8d0;
+      border-radius: 10px;
+      background: #fff;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--primary-color, #ff6600);
+      box-shadow: 0 0 0 3px rgba(255, 102, 0, .15);
     }
     .btn {
       width: 100%;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+      min-height: 46px;
     }
     a {
       display: block;
       text-align: center;
-      color: var(--primary-color);
+      color: var(--primary-color, #ff6600);
       margin-top: 8px;
+      font-size: .9rem;
     }
-    @media (max-width: 480px) {
+    @media (max-width: 720px) {
       .login {
-        padding: 32px 0;
+        min-height: auto;
+        padding: 36px 0 48px;
+        align-items: flex-end;
       }
-      .login-form {
-        padding: 24px 20px;
+      .login-panel {
+        max-width: none;
+        margin: 0 auto;
+        padding: 28px 22px;
       }
-      .btn {
-        min-height: 48px;
+      .login-veil {
+        background:
+          linear-gradient(180deg, rgba(14, 8, 5, .25) 0%, rgba(14, 8, 5, .72) 48%, rgba(14, 8, 5, .88) 100%);
       }
     }
   `]
 })
 export class LoginComponent {
+  private authService = inject(AuthService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private toast = inject(ToastService);
+  readonly site = inject(SiteService);
+
   email = '';
   password = '';
   loading = false;
 
-  constructor(
-    private authService: AuthService,
-    private router: Router,
-    private route: ActivatedRoute,
-    private toast: ToastService
-  ) {}
+  readonly bg = computed(() => {
+    const url = (this.site.settings().loginBackgroundUrl ?? '').trim();
+    if (!url) return '';
+    if (/^https:\/\/\S+$/i.test(url)) return url;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S+$/i.test(url)) return url;
+    if (/^\/(assets|uploads)\/[\w./-]+$/i.test(url)) return url;
+    return '';
+  });
 
   login() {
     const email = this.email.trim();

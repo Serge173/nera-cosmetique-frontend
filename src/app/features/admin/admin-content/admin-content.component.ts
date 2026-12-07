@@ -55,6 +55,10 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    id: 'apparence', title: 'Page de connexion', text: 'Image de fond affichée derrière le formulaire de connexion des clients.', icon: 'fa-solid fa-image',
+    fields: [],
+  },
+  {
     id: 'coordonnees', title: 'Coordonnées', text: 'Affichées sur la page Contact, le pied de page, le service client et les pages légales.', icon: 'fa-solid fa-address-book',
     fields: [
       { key: 'email', label: 'E-mail de contact', type: 'email', max: 120, icon: 'fa-regular fa-envelope' },
@@ -129,6 +133,33 @@ const GROUPS: Group[] = [
                 <span class="g-icon"><i [class]="g.icon"></i></span>
                 <div><h2 [id]="'g-' + g.id">{{ g.title }}</h2><p>{{ g.text }}</p></div>
               </header>
+              @if (g.id === 'apparence') {
+                <div class="login-bg">
+                  <div class="login-bg-preview" [class.empty]="!form.loginBackgroundUrl" [style.background-image]="form.loginBackgroundUrl ? 'url(' + form.loginBackgroundUrl + ')' : null">
+                    @if (!form.loginBackgroundUrl) {
+                      <div class="adm-empty compact">
+                        <i class="fa-regular fa-image"></i>
+                        Aucune image pour le moment — un fond sombre sera affiché.
+                      </div>
+                    }
+                  </div>
+                  <div class="login-bg-actions">
+                    <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" (click)="loginBgInput.click()" [disabled]="uploadingBg()">
+                      @if (uploadingBg()) { Envoi… } @else { <i class="fa-solid fa-upload"></i> Téléverser une image }
+                    </button>
+                    <input #loginBgInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="uploadLoginBackground($event)" />
+                    @if (form.loginBackgroundUrl) {
+                      <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm danger" (click)="clearLoginBackground()" [disabled]="uploadingBg()">
+                        <i class="fa-regular fa-trash-can"></i> Retirer
+                      </button>
+                      <a class="adm-btn adm-btn-ghost adm-btn-sm" routerLink="/compte/connexion" target="_blank" rel="noopener">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Voir la page
+                      </a>
+                    }
+                  </div>
+                  <small class="login-bg-hint">JPG, PNG ou WebP · 4 Mo max · format paysage recommandé (1920×1080). Pensez à enregistrer après l’envoi.</small>
+                </div>
+              } @else {
               <div class="adm-form-grid">
                 @for (f of g.fields; track f.key) {
                   <label class="adm-field" [class.span-2]="f.full">
@@ -146,6 +177,7 @@ const GROUPS: Group[] = [
                   </label>
                 }
               </div>
+              }
               @if (g.id === 'adresse') {
                 <div class="map-preview">
                   @if (previewMap(); as url) {
@@ -256,6 +288,18 @@ const GROUPS: Group[] = [
     .muted { color: var(--adm-muted); }
     .p-actions { display: flex; gap: 8px; flex-shrink: 0; }
     .pages-hint { margin: 6px 0 0; font-size: .8rem; color: var(--adm-muted); display: flex; gap: 8px; align-items: center; }
+    .login-bg { display: flex; flex-direction: column; gap: 12px; }
+    .login-bg-preview {
+      position: relative; width: 100%; aspect-ratio: 21 / 9; border-radius: 14px; overflow: hidden;
+      background: linear-gradient(145deg, #1a120e 0%, #3d2418 50%, #5c2e12 100%) center / cover no-repeat;
+      border: 1px solid var(--adm-line);
+    }
+    .login-bg-preview.empty { display: flex; align-items: center; justify-content: center; }
+    .login-bg-preview .adm-empty.compact { padding: 16px; background: transparent; color: #f5e6d8; }
+    .login-bg-preview .adm-empty.compact i { color: #f5a671; }
+    .login-bg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .login-bg-actions .danger { color: #b42318; }
+    .login-bg-hint { color: var(--adm-muted); font-size: .76rem; }
     @media (max-width: 640px) {
       .group { padding: 16px; }
       .adm-form-grid { grid-template-columns: minmax(0, 1fr); }
@@ -286,6 +330,7 @@ export class AdminContentComponent implements OnInit {
 
   readonly pages = signal<PageRow[]>([]);
   readonly pagesLoading = signal(false);
+  readonly uploadingBg = signal(false);
 
   readonly formatDateTime = formatDateTime;
 
@@ -353,6 +398,40 @@ export class AdminContentComponent implements OnInit {
     return digits.length >= 8 ? `https://wa.me/${digits}` : '';
   }
 
+  uploadLoginBackground(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.form) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      this.toast.error('Choisissez une image JPG, PNG ou WebP.');
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      this.toast.error('Image trop lourde (4 Mo maximum).');
+      return;
+    }
+    const form = new FormData();
+    form.append('file', file);
+    this.uploadingBg.set(true);
+    this.api.post<{ url: string }>('/admin/upload/image?folder=pages', form).subscribe({
+      next: ({ url }) => {
+        this.uploadingBg.set(false);
+        if (this.form) this.form.loginBackgroundUrl = url;
+        this.toast.success('Image envoyée. Cliquez sur Enregistrer pour l’appliquer.');
+      },
+      error: (err) => {
+        this.uploadingBg.set(false);
+        this.toast.error(err?.error?.message || err?.message || 'Envoi de l’image impossible.');
+      },
+    });
+  }
+
+  clearLoginBackground(): void {
+    if (!this.form) return;
+    this.form.loginBackgroundUrl = '';
+  }
+
   reset(): void {
     if (!this.original) return;
     this.form = JSON.parse(this.original);
@@ -401,6 +480,10 @@ export class AdminContentComponent implements OnInit {
           return `Le lien ${field.label} doit commencer par https://`;
         }
       }
+    }
+    const bg = (f.loginBackgroundUrl ?? '').trim();
+    if (bg && !/^https:\/\/\S+$/i.test(bg) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/\S+$/i.test(bg) && !/^\/(assets|uploads)\/[\w./-]+$/i.test(bg)) {
+      return 'L’image de fond de connexion doit être une URL https ou un fichier téléversé.';
     }
     return null;
   }

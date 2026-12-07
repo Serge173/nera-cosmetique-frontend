@@ -29,6 +29,7 @@ export interface SiteSettings {
   headOffice: string;
   director: string;
   hostInfo: string;
+  loginBackgroundUrl: string;
 }
 
 export interface LegalSection {
@@ -95,6 +96,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   headOffice: '',
   director: '',
   hostInfo: '',
+  loginBackgroundUrl: '',
 };
 
 export interface SocialLink {
