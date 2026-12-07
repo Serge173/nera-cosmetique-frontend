@@ -18,7 +18,9 @@ import { ToastService } from '../../../core/services/toast.service';
       <div class="login-veil" aria-hidden="true"></div>
       <div class="container">
         <div class="login-panel">
-          <p class="brand">{{ site.settings().storeName }}</p>
+          <div class="brand">
+            <img src="assets/logo.png" [alt]="site.settings().storeName" />
+          </div>
           <h1>Connexion</h1>
           <p class="lead">Accédez à votre espace client</p>
           <form (ngSubmit)="login()">
@@ -100,23 +102,28 @@ import { ToastService } from '../../../core/services/toast.service';
       to { opacity: 1; transform: none; }
     }
     .brand {
-      margin: 0 0 10px;
-      font-family: Georgia, 'Times New Roman', serif;
-      font-size: clamp(1.7rem, 3vw, 2.15rem);
-      font-weight: 700;
-      letter-spacing: .04em;
-      color: var(--primary-color, #ff6600);
-      line-height: 1.05;
+      display: flex;
+      justify-content: center;
+      margin: 0 0 18px;
+    }
+    .brand img {
+      display: block;
+      width: auto;
+      height: 72px;
+      max-width: 220px;
+      object-fit: contain;
     }
     h1 {
       margin: 0 0 6px;
       font-size: 1.35rem;
       color: #1f1510;
+      text-align: center;
     }
     .lead {
       margin: 0 0 24px;
       color: #6b5b52;
       font-size: .92rem;
+      text-align: center;
     }
     .form-group {
       margin-bottom: 18px;
@@ -159,6 +166,10 @@ import { ToastService } from '../../../core/services/toast.service';
       }
       .login-panel {
         padding: 28px 22px;
+      }
+      .brand img {
+        height: 64px;
+        max-width: 180px;
       }
       .login-veil {
         background:
