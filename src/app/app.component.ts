@@ -7,22 +7,23 @@ import { HeaderComponent } from './shared/components/header/header.component';
 import { FooterComponent } from './shared/components/footer/footer.component';
 import { ToastComponent } from './shared/components/toast/toast.component';
 
-const isAdminUrl = (url: string) =>
+/** Masque la navbar et le pied de page du site : admin, espace client, et pages d'auth. */
+const hideSiteChrome = (url: string) =>
   /^\/admin(\/|\?|#|$)/.test(url) ||
-  /^\/compte(?!\/(connexion|inscription|mot-de-passe-oublie|reinitialiser-mot-de-passe)(\/|\?|#|$))(\/|\?|#|$)/.test(url);
+  /^\/compte(\/|\?|#|$)/.test(url);
 
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [RouterOutlet, HeaderComponent, FooterComponent, ToastComponent],
   template: `
-    @if (!isAdmin()) {
+    @if (!hideChrome()) {
       <app-header></app-header>
     }
-    <main [class.is-admin]="isAdmin()">
+    <main [class.is-shell]="hideChrome()">
       <router-outlet></router-outlet>
     </main>
-    @if (!isAdmin()) {
+    @if (!hideChrome()) {
       <app-footer></app-footer>
     }
     <app-toast></app-toast>
@@ -32,11 +33,11 @@ const isAdminUrl = (url: string) =>
       min-height: calc(100vh - 180px);
       min-width: 0;
     }
-    main.is-admin {
+    main.is-shell {
       min-height: 100vh;
     }
     @media (max-width: 768px) {
-      main:not(.is-admin) {
+      main:not(.is-shell) {
         min-height: calc(100vh - 140px);
       }
     }
@@ -50,11 +51,11 @@ export class AppComponent {
     inject(AppUpdateService).start();
   }
 
-  readonly isAdmin = toSignal(
+  readonly hideChrome = toSignal(
     this.router.events.pipe(
       filter((e): e is ResolveEnd => e instanceof ResolveEnd),
-      map((e) => isAdminUrl(e.urlAfterRedirects)),
+      map((e) => hideSiteChrome(e.urlAfterRedirects)),
     ),
-    { initialValue: isAdminUrl(location.pathname) },
+    { initialValue: hideSiteChrome(location.pathname) },
   );
 }

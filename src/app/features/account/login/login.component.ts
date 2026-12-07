@@ -44,10 +44,11 @@ import { ToastService } from '../../../core/services/toast.service';
     .login {
       position: relative;
       isolation: isolate;
-      min-height: min(82vh, 900px);
+      min-height: 100vh;
       display: flex;
       align-items: center;
-      padding: 56px 0;
+      justify-content: center;
+      padding: 32px 16px;
       overflow: hidden;
       background: linear-gradient(155deg, #1a120e 0%, #3d2418 48%, #6b3414 100%);
     }
@@ -78,10 +79,14 @@ import { ToastService } from '../../../core/services/toast.service';
       position: relative;
       z-index: 2;
       width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
     }
     .login-panel {
+      width: 100%;
       max-width: 420px;
-      margin: 0;
+      margin: 0 auto;
       padding: 36px 34px;
       border-radius: 18px;
       background: rgba(255, 252, 249, .94);
@@ -150,18 +155,14 @@ import { ToastService } from '../../../core/services/toast.service';
     }
     @media (max-width: 720px) {
       .login {
-        min-height: auto;
-        padding: 36px 0 48px;
-        align-items: flex-end;
+        padding: 24px 14px;
       }
       .login-panel {
-        max-width: none;
-        margin: 0 auto;
         padding: 28px 22px;
       }
       .login-veil {
         background:
-          linear-gradient(180deg, rgba(14, 8, 5, .25) 0%, rgba(14, 8, 5, .72) 48%, rgba(14, 8, 5, .88) 100%);
+          linear-gradient(180deg, rgba(14, 8, 5, .35) 0%, rgba(14, 8, 5, .62) 45%, rgba(14, 8, 5, .78) 100%);
       }
     }
   `]
